@@ -15,7 +15,6 @@ function Dashboard({ user, onLogout }) {
   const [questions, setQuestions] = useState([]);
   const [activeSection, setActiveSection] = useState("home");
   const [selectedQuestionId, setSelectedQuestionId] = useState(null);
-
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const [title, setTitle] = useState("");
@@ -138,7 +137,12 @@ function Dashboard({ user, onLogout }) {
       {/* SIDEBAR */}
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <div className="brand-icon small">Q</div>
+          <img
+            className="sidebar-brand-logo"
+            src="/ai-forum-logo.png"
+            alt="AI Forum Logo"
+          />
+
           <span className="brand-name">AI Forum</span>
         </div>
 
@@ -204,7 +208,6 @@ function Dashboard({ user, onLogout }) {
             </h2>
           </div>
 
-          {/* PROFILE */}
           <div className="topbar-actions">
             <div className="topbar-avatar">
               {(user?.username || "U").charAt(0).toUpperCase()}
