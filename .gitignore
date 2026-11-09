@@ -1,0 +1,26 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Production builds
+dist/
+frontend/dist/
+
+# Local files
+.DS_Store
+.vscode/
+*.log
+
+# Private keys
+*.pem
+*.key
+*.zip
+
+# Python cache files
+__pycache__/
+*.py[cod]
