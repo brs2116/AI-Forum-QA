@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { getQuestion, createAnswer, recordQuestionView } from "../services/api";
+import {
+  getQuestion,
+  createAnswer,
+  recordQuestionView,
+  getQuestionLikes,
+  likeQuestion,
+  unlikeQuestion,
+  getAnswerLikes,
+  likeAnswer,
+  unlikeAnswer,
+} from "../services/api";
+
 import "./QuestionDetails.css";
 
 function QuestionDetails({ questionId, onBack }) {
@@ -12,7 +23,64 @@ function QuestionDetails({ questionId, onBack }) {
   const [message, setMessage] = useState("");
   const [viewCount, setViewCount] = useState(0);
 
+  const [questionLike, setQuestionLike] = useState({
+    liked: false,
+    like_count: 0,
+  });
+
+  const [answerLikes, setAnswerLikes] = useState({});
+  const [likeLoading, setLikeLoading] = useState({});
+
   const viewedQuestionId = useRef(null);
+
+  async function loadLikes(loadedAnswers) {
+    try {
+      const result = await getQuestionLikes(questionId);
+
+      setQuestionLike({
+        liked: result.liked,
+        like_count: result.like_count,
+      });
+    } catch (err) {
+      console.error("Could not load question likes:", err);
+    }
+
+    const studentAnswers = loadedAnswers.filter(
+      (answer) => answer.answer_id && answer.answer_type !== "AI",
+    );
+
+    const results = await Promise.all(
+      studentAnswers.map(async (answer) => {
+        try {
+          const result = await getAnswerLikes(answer.answer_id);
+
+          return {
+            id: answer.answer_id,
+            liked: result.liked,
+            like_count: result.like_count,
+          };
+        } catch (err) {
+          console.error("Could not load answer likes:", err);
+          return {
+            id: answer.answer_id,
+            liked: false,
+            like_count: 0,
+          };
+        }
+      }),
+    );
+
+    const likesMap = {};
+
+    results.forEach((item) => {
+      likesMap[item.id] = {
+        liked: item.liked,
+        like_count: item.like_count,
+      };
+    });
+
+    setAnswerLikes(likesMap);
+  }
 
   async function loadQuestion(recordView = false) {
     setLoading(true);
@@ -20,18 +88,20 @@ function QuestionDetails({ questionId, onBack }) {
 
     try {
       const data = await getQuestion(questionId);
-
       const loadedQuestion = data.question;
 
       setQuestion(loadedQuestion);
-      setAnswers(loadedQuestion?.answers || data.answers || []);
+
+      const loadedAnswers = loadedQuestion?.answers || data.answers || [];
+
+      setAnswers(loadedAnswers);
       setViewCount(Number(loadedQuestion?.view_count) || 0);
 
-      // Record a view only when opening the question
+      await loadLikes(loadedAnswers);
+
       if (recordView) {
         try {
           const viewData = await recordQuestionView(questionId);
-
           const updatedCount = viewData.question?.view_count;
 
           if (updatedCount !== undefined) {
@@ -57,6 +127,56 @@ function QuestionDetails({ questionId, onBack }) {
     loadQuestion(true);
   }, [questionId]);
 
+  async function handleQuestionLike() {
+    if (likeLoading.question) return;
+
+    setLikeLoading((prev) => ({ ...prev, question: true }));
+
+    try {
+      const result = questionLike.liked
+        ? await unlikeQuestion(questionId)
+        : await likeQuestion(questionId);
+
+      setQuestionLike({
+        liked: result.liked,
+        like_count: result.like_count,
+      });
+    } catch (err) {
+      setError(err.message || "Could not update question like.");
+    } finally {
+      setLikeLoading((prev) => ({ ...prev, question: false }));
+    }
+  }
+
+  async function handleAnswerLike(answerId) {
+    if (likeLoading[answerId]) return;
+
+    const currentLike = answerLikes[answerId] || {
+      liked: false,
+      like_count: 0,
+    };
+
+    setLikeLoading((prev) => ({ ...prev, [answerId]: true }));
+
+    try {
+      const result = currentLike.liked
+        ? await unlikeAnswer(answerId)
+        : await likeAnswer(answerId);
+
+      setAnswerLikes((prev) => ({
+        ...prev,
+        [answerId]: {
+          liked: result.liked,
+          like_count: result.like_count,
+        },
+      }));
+    } catch (err) {
+      setError(err.message || "Could not update answer like.");
+    } finally {
+      setLikeLoading((prev) => ({ ...prev, [answerId]: false }));
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
 
@@ -75,7 +195,6 @@ function QuestionDetails({ questionId, onBack }) {
       setContent("");
       setMessage("Your answer was submitted successfully!");
 
-      // Reload question without recording another view
       await loadQuestion();
     } catch (err) {
       setError(err.message || "Could not submit your answer.");
@@ -99,7 +218,6 @@ function QuestionDetails({ questionId, onBack }) {
         <p className="details-error" role="alert">
           {error}
         </p>
-
         <button className="back-button" onClick={onBack}>
           Back to Dashboard
         </button>
@@ -111,7 +229,6 @@ function QuestionDetails({ questionId, onBack }) {
     return (
       <main className="details-container">
         <p>Question not found.</p>
-
         <button className="back-button" onClick={onBack}>
           Back to Dashboard
         </button>
@@ -126,7 +243,6 @@ function QuestionDetails({ questionId, onBack }) {
           ← Back to Dashboard
         </button>
 
-        {/* Question details */}
         <section className="question-details-card">
           <span className="eyebrow">COMMUNITY QUESTION</span>
 
@@ -138,10 +254,18 @@ function QuestionDetails({ questionId, onBack }) {
             <span className="question-view-count">👁 {viewCount} views</span>
           </div>
 
+          <button
+            className={`like-button ${questionLike.liked ? "liked" : ""}`}
+            onClick={handleQuestionLike}
+            disabled={likeLoading.question}
+          >
+            {questionLike.liked ? "❤️ Liked" : "🤍 Like"} (
+            {questionLike.like_count})
+          </button>
+
           <span className="ai-status">AI Status: {question.answer_status}</span>
         </section>
 
-        {/* Answers */}
         <h2 className="answers-heading">Answers ({answers.length})</h2>
 
         {answers.length === 0 ? (
@@ -164,11 +288,25 @@ function QuestionDetails({ questionId, onBack }) {
                   ? new Date(answer.created_at).toLocaleString()
                   : ""}
               </small>
+
+              {answer.answer_id && answer.answer_type !== "AI" && (
+                <button
+                  className={`like-button ${
+                    answerLikes[answer.answer_id]?.liked ? "liked" : ""
+                  }`}
+                  onClick={() => handleAnswerLike(answer.answer_id)}
+                  disabled={likeLoading[answer.answer_id]}
+                >
+                  {answerLikes[answer.answer_id]?.liked
+                    ? "❤️ Liked"
+                    : "🤍 Like"}{" "}
+                  ({answerLikes[answer.answer_id]?.like_count || 0})
+                </button>
+              )}
             </article>
           ))
         )}
 
-        {/* Submit an answer */}
         <section className="write-answer-card">
           <h2>Share Your Answer</h2>
 

@@ -81,3 +81,45 @@ export function recordQuestionView(questionId) {
     method: "POST",
   });
 }
+
+// Question likes
+export function getQuestionLikes(questionId) {
+  return apiRequest(
+    `/questions/${encodeURIComponent(questionId)}/likes`
+  );
+}
+
+export function likeQuestion(questionId) {
+  return apiRequest(
+    `/questions/${encodeURIComponent(questionId)}/likes`,
+    { method: "POST" }
+  );
+}
+
+export function unlikeQuestion(questionId) {
+  return apiRequest(
+    `/questions/${encodeURIComponent(questionId)}/likes`,
+    { method: "DELETE" }
+  );
+}
+
+// Student answer likes
+export function getAnswerLikes(answerId) {
+  return apiRequest(
+    `/answers/${encodeURIComponent(answerId)}/likes`
+  );
+}
+
+export function likeAnswer(answerId) {
+  return apiRequest(
+    `/answers/${encodeURIComponent(answerId)}/likes`,
+    { method: "POST" }
+  );
+}
+
+export function unlikeAnswer(answerId) {
+  return apiRequest(
+    `/answers/${encodeURIComponent(answerId)}/likes`,
+    { method: "DELETE" }
+  );
+}

@@ -11,6 +11,7 @@
   padding: 35px 24px 60px;
 }
 
+/* Back button */
 .back-button {
   margin-bottom: 25px;
   padding: 9px 14px;
@@ -20,12 +21,14 @@
   color: #334155;
   font-size: 13px;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .back-button:hover {
   background: #f8fafc;
 }
 
+/* Cards */
 .question-details-card,
 .answer-card,
 .write-answer-card {
@@ -37,6 +40,7 @@
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
 }
 
+/* Question */
 .question-details-card h1 {
   margin: 12px 0;
   color: #172033;
@@ -62,6 +66,56 @@
   font-weight: 700;
 }
 
+/* Question views */
+.question-stats {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 15px 0;
+}
+
+.question-view-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Like buttons */
+.like-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 9px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.like-button:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.like-button.liked {
+  background: #fff1f2;
+  border-color: #fda4af;
+  color: #e11d48;
+}
+
+.like-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Answers */
 .answers-heading {
   margin: 30px 0 18px;
   font-size: 21px;
@@ -88,6 +142,16 @@
   font-size: 11px;
 }
 
+.no-answers {
+  padding: 25px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+  text-align: center;
+  background: white;
+}
+
+/* Write answer */
 .write-answer-card h2 {
   margin: 0 0 8px;
   font-size: 19px;
@@ -134,6 +198,7 @@
   color: white;
   font-size: 13px;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .answer-form button:hover:not(:disabled) {
@@ -145,6 +210,7 @@
   cursor: not-allowed;
 }
 
+/* Messages */
 .details-error {
   color: #dc2626;
   font-size: 13px;
@@ -155,30 +221,6 @@
   font-size: 13px;
 }
 
-.no-answers {
-  padding: 25px;
-  border: 1px dashed #cbd5e1;
-  border-radius: 12px;
-  color: #64748b;
-  text-align: center;
-  background: white;
-}
-
-@media (max-width: 600px) {
-  .details-container {
-    padding: 25px 16px 45px;
-  }
-
-  .question-details-card,
-  .answer-card,
-  .write-answer-card {
-    padding: 19px;
-  }
-
-  .question-details-card h1 {
-    font-size: 22px;
-  }
-}
 /* Loading spinner */
 .loading-container {
   display: flex;
@@ -209,19 +251,19 @@
   font-size: 15px;
 }
 
+/* Responsive layout */
+@media (max-width: 600px) {
+  .details-container {
+    padding: 25px 16px 45px;
+  }
 
-.question-stats {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  margin: 15px 0;
-}
+  .question-details-card,
+  .answer-card,
+  .write-answer-card {
+    padding: 19px;
+  }
 
-.question-view-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #64748b;
-  font-size: 14px;
-  font-weight: 500;
+  .question-details-card h1 {
+    font-size: 22px;
+  }
 }
