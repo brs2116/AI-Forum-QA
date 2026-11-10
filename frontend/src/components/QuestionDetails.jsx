@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Heart, MessageCircle } from "lucide-react";
+
 import {
   getQuestion,
   createAnswer,
@@ -25,11 +27,13 @@ function QuestionDetails({ questionId, onBack }) {
   const [message, setMessage] = useState("");
   const [viewCount, setViewCount] = useState(0);
 
+  // Question like state
   const [questionLike, setQuestionLike] = useState({
     liked: false,
     like_count: 0,
   });
 
+  // Answer like states
   const [answerLikes, setAnswerLikes] = useState({});
   const [likeLoading, setLikeLoading] = useState({});
 
@@ -37,11 +41,11 @@ function QuestionDetails({ questionId, onBack }) {
   const [replies, setReplies] = useState({});
   const [replyContent, setReplyContent] = useState({});
   const [replyOpen, setReplyOpen] = useState({});
-  const [replyLoading, setReplyLoading] = useState({});
   const [replySubmitting, setReplySubmitting] = useState({});
 
   const viewedQuestionId = useRef(null);
 
+  // Load question and answer likes
   async function loadLikes(loadedAnswers) {
     try {
       const result = await getQuestionLikes(questionId);
@@ -70,6 +74,7 @@ function QuestionDetails({ questionId, onBack }) {
           };
         } catch (err) {
           console.error("Could not load answer likes:", err);
+
           return {
             id: answer.answer_id,
             liked: false,
@@ -91,6 +96,7 @@ function QuestionDetails({ questionId, onBack }) {
     setAnswerLikes(likesMap);
   }
 
+  // Load replies for student answers
   async function loadReplies(loadedAnswers) {
     const studentAnswers = loadedAnswers.filter(
       (answer) => answer.answer_id && answer.answer_type !== "AI",
@@ -107,6 +113,7 @@ function QuestionDetails({ questionId, onBack }) {
           };
         } catch (err) {
           console.error("Could not load replies:", err);
+
           return {
             id: answer.answer_id,
             replies: [],
@@ -124,6 +131,7 @@ function QuestionDetails({ questionId, onBack }) {
     setReplies(repliesMap);
   }
 
+  // Load question details
   async function loadQuestion(recordView = false) {
     setLoading(true);
     setError("");
@@ -141,6 +149,7 @@ function QuestionDetails({ questionId, onBack }) {
 
       await Promise.all([loadLikes(loadedAnswers), loadReplies(loadedAnswers)]);
 
+      // Record a view only when opening the question
       if (recordView) {
         try {
           const viewData = await recordQuestionView(questionId);
@@ -169,10 +178,14 @@ function QuestionDetails({ questionId, onBack }) {
     loadQuestion(true);
   }, [questionId]);
 
+  // Like or unlike the question
   async function handleQuestionLike() {
     if (likeLoading.question) return;
 
-    setLikeLoading((prev) => ({ ...prev, question: true }));
+    setLikeLoading((prev) => ({
+      ...prev,
+      question: true,
+    }));
 
     try {
       const result = questionLike.liked
@@ -186,10 +199,14 @@ function QuestionDetails({ questionId, onBack }) {
     } catch (err) {
       setError(err.message || "Could not update question like.");
     } finally {
-      setLikeLoading((prev) => ({ ...prev, question: false }));
+      setLikeLoading((prev) => ({
+        ...prev,
+        question: false,
+      }));
     }
   }
 
+  // Like or unlike a student answer
   async function handleAnswerLike(answerId) {
     if (likeLoading[answerId]) return;
 
@@ -198,7 +215,10 @@ function QuestionDetails({ questionId, onBack }) {
       like_count: 0,
     };
 
-    setLikeLoading((prev) => ({ ...prev, [answerId]: true }));
+    setLikeLoading((prev) => ({
+      ...prev,
+      [answerId]: true,
+    }));
 
     try {
       const result = currentLike.liked
@@ -215,10 +235,14 @@ function QuestionDetails({ questionId, onBack }) {
     } catch (err) {
       setError(err.message || "Could not update answer like.");
     } finally {
-      setLikeLoading((prev) => ({ ...prev, [answerId]: false }));
+      setLikeLoading((prev) => ({
+        ...prev,
+        [answerId]: false,
+      }));
     }
   }
 
+  // Open or close reply form
   function toggleReply(answerId) {
     setReplyOpen((prev) => ({
       ...prev,
@@ -226,6 +250,7 @@ function QuestionDetails({ questionId, onBack }) {
     }));
   }
 
+  // Submit a reply
   async function handleReplySubmit(answerId, e) {
     e.preventDefault();
 
@@ -267,6 +292,7 @@ function QuestionDetails({ questionId, onBack }) {
     }
   }
 
+  // Submit a student answer
   async function handleSubmit(e) {
     e.preventDefault();
 
@@ -308,6 +334,7 @@ function QuestionDetails({ questionId, onBack }) {
         <p className="details-error" role="alert">
           {error}
         </p>
+
         <button className="back-button" onClick={onBack}>
           Back to Dashboard
         </button>
@@ -319,6 +346,7 @@ function QuestionDetails({ questionId, onBack }) {
     return (
       <main className="details-container">
         <p>Question not found.</p>
+
         <button className="back-button" onClick={onBack}>
           Back to Dashboard
         </button>
@@ -333,6 +361,7 @@ function QuestionDetails({ questionId, onBack }) {
           ← Back to Dashboard
         </button>
 
+        {/* Question section */}
         <section className="question-details-card">
           <span className="eyebrow">COMMUNITY QUESTION</span>
 
@@ -348,14 +377,22 @@ function QuestionDetails({ questionId, onBack }) {
             className={`like-button ${questionLike.liked ? "liked" : ""}`}
             onClick={handleQuestionLike}
             disabled={likeLoading.question}
+            aria-label={
+              questionLike.liked ? "Unlike question" : "Like question"
+            }
           >
-            {questionLike.liked ? "❤️ Liked" : "🤍 Like"} (
-            {questionLike.like_count})
+            <Heart
+              size={18}
+              fill={questionLike.liked ? "currentColor" : "none"}
+              strokeWidth={2}
+            />
+            {questionLike.liked ? "Liked" : "Like"} ({questionLike.like_count})
           </button>
 
           <span className="ai-status">AI Status: {question.answer_status}</span>
         </section>
 
+        {/* Answers section */}
         <h2 className="answers-heading">Answers ({answers.length})</h2>
 
         {answers.length === 0 ? (
@@ -379,6 +416,7 @@ function QuestionDetails({ questionId, onBack }) {
                   : ""}
               </small>
 
+              {/* Like and Reply buttons for student answers */}
               {answer.answer_id && answer.answer_type !== "AI" && (
                 <div className="answer-actions">
                   <button
@@ -387,22 +425,37 @@ function QuestionDetails({ questionId, onBack }) {
                     }`}
                     onClick={() => handleAnswerLike(answer.answer_id)}
                     disabled={likeLoading[answer.answer_id]}
+                    aria-label={
+                      answerLikes[answer.answer_id]?.liked
+                        ? "Unlike answer"
+                        : "Like answer"
+                    }
                   >
-                    {answerLikes[answer.answer_id]?.liked
-                      ? "❤️ Liked"
-                      : "🤍 Like"}{" "}
-                    ({answerLikes[answer.answer_id]?.like_count || 0})
+                    <Heart
+                      size={18}
+                      fill={
+                        answerLikes[answer.answer_id]?.liked
+                          ? "currentColor"
+                          : "none"
+                      }
+                      strokeWidth={2}
+                    />
+                    {answerLikes[answer.answer_id]?.liked ? "Liked" : "Like"} (
+                    {answerLikes[answer.answer_id]?.like_count || 0})
                   </button>
 
                   <button
                     className="reply-button"
                     onClick={() => toggleReply(answer.answer_id)}
                   >
-                    💬 {replyOpen[answer.answer_id] ? "Cancel" : "Reply"}
+                    <MessageCircle size={18} />
+
+                    {replyOpen[answer.answer_id] ? "Cancel" : "Reply"}
                   </button>
                 </div>
               )}
 
+              {/* Replies section */}
               {answer.answer_id && answer.answer_type !== "AI" && (
                 <div className="replies-section">
                   <h4>Replies ({(replies[answer.answer_id] || []).length})</h4>
@@ -410,7 +463,9 @@ function QuestionDetails({ questionId, onBack }) {
                   {(replies[answer.answer_id] || []).map((reply) => (
                     <div className="reply-card" key={reply.reply_id}>
                       <strong>{reply.author_name || "User"}</strong>
+
                       <p>{reply.content}</p>
+
                       <small>
                         {reply.created_at
                           ? new Date(reply.created_at).toLocaleString()
@@ -419,6 +474,7 @@ function QuestionDetails({ questionId, onBack }) {
                     </div>
                   ))}
 
+                  {/* Reply form */}
                   {replyOpen[answer.answer_id] && (
                     <form
                       className="reply-form"
@@ -453,6 +509,7 @@ function QuestionDetails({ questionId, onBack }) {
           ))
         )}
 
+        {/* Write an answer */}
         <section className="write-answer-card">
           <h2>Share Your Answer</h2>
 
