@@ -267,3 +267,98 @@
     font-size: 22px;
   }
 }
+
+
+.answer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.reply-button {
+  padding: 9px 16px;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reply-button:hover {
+  background: #eaf1ff;
+  border-color: #93b4ef;
+}
+
+.replies-section {
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.replies-section h4 {
+  margin-bottom: 12px;
+  color: #334155;
+}
+
+.reply-card {
+  margin: 10px 0;
+  padding: 13px 15px;
+  background: #f8fafc;
+  border-left: 3px solid #64748b;
+  border-radius: 8px;
+}
+
+.reply-card strong {
+  color: #1e293b;
+  font-size: 14px;
+}
+
+.reply-card p {
+  margin: 7px 0;
+  color: #334155;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply-card small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.reply-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.reply-form textarea {
+  width: 100%;
+  min-height: 85px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.reply-form button {
+  align-self: flex-start;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reply-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

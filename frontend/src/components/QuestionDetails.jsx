@@ -9,6 +9,8 @@ import {
   getAnswerLikes,
   likeAnswer,
   unlikeAnswer,
+  getAnswerReplies,
+  createAnswerReply,
 } from "../services/api";
 
 import "./QuestionDetails.css";
@@ -30,6 +32,13 @@ function QuestionDetails({ questionId, onBack }) {
 
   const [answerLikes, setAnswerLikes] = useState({});
   const [likeLoading, setLikeLoading] = useState({});
+
+  // Reply states
+  const [replies, setReplies] = useState({});
+  const [replyContent, setReplyContent] = useState({});
+  const [replyOpen, setReplyOpen] = useState({});
+  const [replyLoading, setReplyLoading] = useState({});
+  const [replySubmitting, setReplySubmitting] = useState({});
 
   const viewedQuestionId = useRef(null);
 
@@ -82,6 +91,39 @@ function QuestionDetails({ questionId, onBack }) {
     setAnswerLikes(likesMap);
   }
 
+  async function loadReplies(loadedAnswers) {
+    const studentAnswers = loadedAnswers.filter(
+      (answer) => answer.answer_id && answer.answer_type !== "AI",
+    );
+
+    const results = await Promise.all(
+      studentAnswers.map(async (answer) => {
+        try {
+          const result = await getAnswerReplies(answer.answer_id);
+
+          return {
+            id: answer.answer_id,
+            replies: result.replies || [],
+          };
+        } catch (err) {
+          console.error("Could not load replies:", err);
+          return {
+            id: answer.answer_id,
+            replies: [],
+          };
+        }
+      }),
+    );
+
+    const repliesMap = {};
+
+    results.forEach((item) => {
+      repliesMap[item.id] = item.replies;
+    });
+
+    setReplies(repliesMap);
+  }
+
   async function loadQuestion(recordView = false) {
     setLoading(true);
     setError("");
@@ -97,7 +139,7 @@ function QuestionDetails({ questionId, onBack }) {
       setAnswers(loadedAnswers);
       setViewCount(Number(loadedQuestion?.view_count) || 0);
 
-      await loadLikes(loadedAnswers);
+      await Promise.all([loadLikes(loadedAnswers), loadReplies(loadedAnswers)]);
 
       if (recordView) {
         try {
@@ -174,6 +216,54 @@ function QuestionDetails({ questionId, onBack }) {
       setError(err.message || "Could not update answer like.");
     } finally {
       setLikeLoading((prev) => ({ ...prev, [answerId]: false }));
+    }
+  }
+
+  function toggleReply(answerId) {
+    setReplyOpen((prev) => ({
+      ...prev,
+      [answerId]: !prev[answerId],
+    }));
+  }
+
+  async function handleReplySubmit(answerId, e) {
+    e.preventDefault();
+
+    const text = (replyContent[answerId] || "").trim();
+
+    if (!text) return;
+
+    setReplySubmitting((prev) => ({
+      ...prev,
+      [answerId]: true,
+    }));
+
+    setError("");
+    setMessage("");
+
+    try {
+      await createAnswerReply(answerId, text);
+
+      setReplyContent((prev) => ({
+        ...prev,
+        [answerId]: "",
+      }));
+
+      const result = await getAnswerReplies(answerId);
+
+      setReplies((prev) => ({
+        ...prev,
+        [answerId]: result.replies || [],
+      }));
+
+      setMessage("Your reply was submitted successfully!");
+    } catch (err) {
+      setError(err.message || "Could not submit your reply.");
+    } finally {
+      setReplySubmitting((prev) => ({
+        ...prev,
+        [answerId]: false,
+      }));
     }
   }
 
@@ -290,18 +380,74 @@ function QuestionDetails({ questionId, onBack }) {
               </small>
 
               {answer.answer_id && answer.answer_type !== "AI" && (
-                <button
-                  className={`like-button ${
-                    answerLikes[answer.answer_id]?.liked ? "liked" : ""
-                  }`}
-                  onClick={() => handleAnswerLike(answer.answer_id)}
-                  disabled={likeLoading[answer.answer_id]}
-                >
-                  {answerLikes[answer.answer_id]?.liked
-                    ? "❤️ Liked"
-                    : "🤍 Like"}{" "}
-                  ({answerLikes[answer.answer_id]?.like_count || 0})
-                </button>
+                <div className="answer-actions">
+                  <button
+                    className={`like-button ${
+                      answerLikes[answer.answer_id]?.liked ? "liked" : ""
+                    }`}
+                    onClick={() => handleAnswerLike(answer.answer_id)}
+                    disabled={likeLoading[answer.answer_id]}
+                  >
+                    {answerLikes[answer.answer_id]?.liked
+                      ? "❤️ Liked"
+                      : "🤍 Like"}{" "}
+                    ({answerLikes[answer.answer_id]?.like_count || 0})
+                  </button>
+
+                  <button
+                    className="reply-button"
+                    onClick={() => toggleReply(answer.answer_id)}
+                  >
+                    💬 {replyOpen[answer.answer_id] ? "Cancel" : "Reply"}
+                  </button>
+                </div>
+              )}
+
+              {answer.answer_id && answer.answer_type !== "AI" && (
+                <div className="replies-section">
+                  <h4>Replies ({(replies[answer.answer_id] || []).length})</h4>
+
+                  {(replies[answer.answer_id] || []).map((reply) => (
+                    <div className="reply-card" key={reply.reply_id}>
+                      <strong>{reply.author_name || "User"}</strong>
+                      <p>{reply.content}</p>
+                      <small>
+                        {reply.created_at
+                          ? new Date(reply.created_at).toLocaleString()
+                          : ""}
+                      </small>
+                    </div>
+                  ))}
+
+                  {replyOpen[answer.answer_id] && (
+                    <form
+                      className="reply-form"
+                      onSubmit={(e) => handleReplySubmit(answer.answer_id, e)}
+                    >
+                      <textarea
+                        placeholder="Write your reply..."
+                        value={replyContent[answer.answer_id] || ""}
+                        onChange={(e) =>
+                          setReplyContent((prev) => ({
+                            ...prev,
+                            [answer.answer_id]: e.target.value,
+                          }))
+                        }
+                        maxLength={5000}
+                        required
+                      />
+
+                      <button
+                        type="submit"
+                        disabled={replySubmitting[answer.answer_id]}
+                      >
+                        {replySubmitting[answer.answer_id]
+                          ? "Sending..."
+                          : "Send Reply"}
+                      </button>
+                    </form>
+                  )}
+                </div>
               )}
             </article>
           ))

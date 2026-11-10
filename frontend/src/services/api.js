@@ -123,3 +123,23 @@ export function unlikeAnswer(answerId) {
     { method: "DELETE" }
   );
 }
+
+
+// Get replies for a student answer
+export function getAnswerReplies(answerId) {
+  return apiRequest(
+    `/answers/${encodeURIComponent(answerId)}/replies`
+  );
+}
+
+// Create a reply to a student answer
+export function createAnswerReply(answerId, content) {
+  return apiRequest(
+    `/answers/${encodeURIComponent(answerId)}/replies`,
+    {
+      method: "POST",
+      body: JSON.stringify({ content }),
+    }
+  );
+}
+
