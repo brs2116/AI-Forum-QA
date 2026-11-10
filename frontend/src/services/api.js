@@ -74,3 +74,10 @@ export function createNotification(
 export function getNotifications() {
   return apiRequest("/notifications");
 }
+
+// Record a question view
+export function recordQuestionView(questionId) {
+  return apiRequest(`/questions/${encodeURIComponent(questionId)}/views`, {
+    method: "POST",
+  });
+}

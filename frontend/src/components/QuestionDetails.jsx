@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { getQuestion, createAnswer } from "../services/api";
+import { useEffect, useRef, useState } from "react";
+import { getQuestion, createAnswer, recordQuestionView } from "../services/api";
 import "./QuestionDetails.css";
 
 function QuestionDetails({ questionId, onBack }) {
@@ -10,17 +10,37 @@ function QuestionDetails({ questionId, onBack }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [viewCount, setViewCount] = useState(0);
 
-  async function loadQuestion() {
+  const viewedQuestionId = useRef(null);
+
+  async function loadQuestion(recordView = false) {
     setLoading(true);
     setError("");
 
     try {
       const data = await getQuestion(questionId);
 
-      // The Lambda returns answers inside data.question
-      setQuestion(data.question);
-      setAnswers(data.question?.answers || data.answers || []);
+      const loadedQuestion = data.question;
+
+      setQuestion(loadedQuestion);
+      setAnswers(loadedQuestion?.answers || data.answers || []);
+      setViewCount(Number(loadedQuestion?.view_count) || 0);
+
+      // Record a view only when opening the question
+      if (recordView) {
+        try {
+          const viewData = await recordQuestionView(questionId);
+
+          const updatedCount = viewData.question?.view_count;
+
+          if (updatedCount !== undefined) {
+            setViewCount(Number(updatedCount));
+          }
+        } catch (viewError) {
+          console.error("Could not record question view:", viewError);
+        }
+      }
     } catch (err) {
       setError(err.message || "Could not load question.");
     } finally {
@@ -29,7 +49,12 @@ function QuestionDetails({ questionId, onBack }) {
   }
 
   useEffect(() => {
-    loadQuestion();
+    if (viewedQuestionId.current === questionId) {
+      return;
+    }
+
+    viewedQuestionId.current = questionId;
+    loadQuestion(true);
   }, [questionId]);
 
   async function handleSubmit(e) {
@@ -50,6 +75,7 @@ function QuestionDetails({ questionId, onBack }) {
       setContent("");
       setMessage("Your answer was submitted successfully!");
 
+      // Reload question without recording another view
       await loadQuestion();
     } catch (err) {
       setError(err.message || "Could not submit your answer.");
@@ -58,14 +84,14 @@ function QuestionDetails({ questionId, onBack }) {
     }
   }
 
-if (loading) {
-  return (
-    <main className="details-container loading-container">
-      <div className="loading-spinner"></div>
-      <p>Loading question...</p>
-    </main>
-  );
-}
+  if (loading) {
+    return (
+      <main className="details-container loading-container">
+        <div className="loading-spinner"></div>
+        <p>Loading question...</p>
+      </main>
+    );
+  }
 
   if (error && !question) {
     return (
@@ -107,6 +133,10 @@ if (loading) {
           <h1>{question.title}</h1>
 
           <p className="question-content">{question.content}</p>
+
+          <div className="question-stats">
+            <span className="question-view-count">👁 {viewCount} views</span>
+          </div>
 
           <span className="ai-status">AI Status: {question.answer_status}</span>
         </section>
