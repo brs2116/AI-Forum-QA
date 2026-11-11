@@ -367,6 +367,11 @@ function QuestionDetails({ questionId, onBack }) {
 
           <h1>{question.title}</h1>
 
+          {/* Question author's username */}
+          <p className="question-author">
+            Asked by: <strong>{question.author_name || "Unknown User"}</strong>
+          </p>
+
           <p className="question-content">{question.content}</p>
 
           <div className="question-stats">
@@ -449,7 +454,6 @@ function QuestionDetails({ questionId, onBack }) {
                     onClick={() => toggleReply(answer.answer_id)}
                   >
                     <MessageCircle size={18} />
-
                     {replyOpen[answer.answer_id] ? "Cancel" : "Reply"}
                   </button>
                 </div>

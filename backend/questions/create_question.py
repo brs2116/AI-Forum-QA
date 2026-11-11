@@ -67,7 +67,7 @@ def generate_ai_answer(title, content):
 
 def lambda_handler(event, context):
     try:
-        # Get the authenticated user's ID from Cognito claims
+        # Get authenticated user's identity from Cognito claims
         authorizer = event.get("requestContext", {}).get(
             "authorizer", {}
         )
@@ -79,10 +79,20 @@ def lambda_handler(event, context):
 
         user_id = claims.get("sub")
 
+        # Extract the username from available Cognito claims
+        author_name = (
+            claims.get("username")
+            or claims.get("cognito:username")
+            or claims.get("preferred_username")
+            or claims.get("name")
+            or claims.get("email")
+            or "Unknown User"
+        )
+
         if not user_id:
             return response(401, "Authentication required")
 
-        # Read and validate the request body
+        # Read and validate request body
         raw_body = event.get("body") or "{}"
 
         if isinstance(raw_body, str):
@@ -111,12 +121,13 @@ def lambda_handler(event, context):
         if len(content) > 10000:
             return response(400, "Question must be 10000 characters or fewer")
 
-        # Create and save the question first
+        # Create and save question in DynamoDB
         now = datetime.now(timezone.utc).isoformat()
 
         question = {
             "question_id": str(uuid.uuid4()),
             "user_id": user_id,
+            "author_name": author_name,
             "title": title,
             "content": content,
             "created_at": now,
@@ -128,7 +139,7 @@ def lambda_handler(event, context):
 
         table.put_item(Item=question)
 
-        # Generate and save the AI answer
+        # Generate and save AI answer
         try:
             answer = generate_ai_answer(title, content)
 

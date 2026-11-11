@@ -447,7 +447,6 @@
   font-size: 13px;
   line-height: 1.7;
 }
-
 .question-card-link {
   color: #2563eb;
   font-size: 12px;
@@ -881,4 +880,16 @@
 .sidebar-collapsed .sidebar-brand-logo {
   width: 42px;
   height: 42px;
+}
+
+.question-author {
+  display: block;
+  margin: 8px 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.question-author strong {
+  color: #2563eb;
+  font-weight: 600;
 }

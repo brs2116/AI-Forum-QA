@@ -85,6 +85,7 @@ function Dashboard({ user, onLogout }) {
     }
   }
 
+  // Display each question with its author's username
   function renderQuestionCard(question) {
     return (
       <button
@@ -109,6 +110,11 @@ function Dashboard({ user, onLogout }) {
         </div>
 
         <h3>{question.title}</h3>
+
+        <span className="question-author">
+          Asked by: <strong>{question.author_name || "Unknown User"}</strong>
+        </span>
+
         <p>{question.content}</p>
 
         <span className="question-card-link">View discussion →</span>
